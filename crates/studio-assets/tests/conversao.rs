@@ -6,7 +6,7 @@ use studio_core::StudioDirs;
 
 fn glb_minimo(json: &str) -> Vec<u8> {
     let mut json_bytes = json.as_bytes().to_vec();
-    while json_bytes.len() % 4 != 0 {
+    while !json_bytes.len().is_multiple_of(4) {
         json_bytes.push(b' ');
     }
     let total = 12 + 8 + json_bytes.len();
