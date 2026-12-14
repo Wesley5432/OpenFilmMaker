@@ -216,6 +216,7 @@ fn config_invalida_usa_padrao() {
     assert_eq!(c.pasta_deadlock, None);
 }
 
+#[cfg(unix)]
 #[test]
 fn espaco_livre_real_funciona() {
     assert!(espaco_livre_real(&std::env::temp_dir()) > 0);
