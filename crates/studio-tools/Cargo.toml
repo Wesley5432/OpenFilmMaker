@@ -5,3 +5,10 @@ version.workspace = true
 
 [dependencies]
 studio-core = { path = "../studio-core" }
+sha2 = "0.10"
+zip = { version = "2", default-features = false, features = ["deflate"] }
+flate2 = "1"
+ureq = { version = "3", features = ["rustls"] }
+
+[dev-dependencies]
+zip = { version = "2", default-features = false, features = ["deflate", "time"] }
