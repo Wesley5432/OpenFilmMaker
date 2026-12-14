@@ -201,6 +201,7 @@ fn manifesto_hashes_conferem() {
         return;
     }
     let t = Tmp::new("rede");
+    let mut erros = Vec::new();
     for p in carregar_manifesto() {
         let arq = t.0.join("pacote");
         let mut f = std::fs::File::create(&arq).unwrap();
@@ -208,6 +209,10 @@ fn manifesto_hashes_conferem() {
             .baixar(p.url, &mut f, &JobCtx::desligado())
             .unwrap();
         drop(f);
-        assert_eq!(sha256_arquivo(&arq).unwrap(), p.sha256, "{}", p.url);
+        let real = sha256_arquivo(&arq).unwrap();
+        if real != p.sha256 {
+            erros.push(format!("{}: manifesto {} / real {real}", p.url, p.sha256));
+        }
     }
+    assert!(erros.is_empty(), "{}", erros.join("\n"));
 }
