@@ -150,3 +150,25 @@ impl FerramentasUi {
         }
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use studio_tools::Origem;
+
+    #[test]
+    fn instalacao_atualiza_a_deteccao() {
+        let f = FerramentasUi {
+            deteccao: Arc::new(Mutex::new(Some(Deteccao::new()))),
+        };
+        assert!(f.ferramenta(Ferramenta::Ffmpeg).is_none());
+        let info = ToolInfo {
+            ferramenta: Ferramenta::Ffmpeg,
+            exe: "tools/ffmpeg/ffmpeg".into(),
+            versao: Some("6.1.1".into()),
+            origem: Origem::PastaTools,
+        };
+        registrar_instalacao(&f.deteccao, info.clone());
+        assert_eq!(f.ferramenta(Ferramenta::Ffmpeg), Some(info));
+    }
+}

@@ -91,3 +91,44 @@ impl Tarefas {
             });
     }
 }
+
+#[cfg(test)]
+mod tests {
+    use super::*;
+    use std::time::{Duration, Instant};
+
+    fn esperar_fim(t: &mut Tarefas) {
+        let inicio = Instant::now();
+        while t.alguma_ativa() {
+            assert!(inicio.elapsed() < Duration::from_secs(5));
+            t.atualizar();
+            std::thread::sleep(Duration::from_millis(5));
+        }
+    }
+
+    #[test]
+    fn segunda_tarefa_com_a_mesma_chave_e_recusada() {
+        let mut t = Tarefas::default();
+        let longa = |ctx: &JobCtx| -> JobResult {
+            while !ctx.cancelado() {
+                std::thread::sleep(Duration::from_millis(2));
+            }
+            Ok(())
+        };
+        assert!(t.iniciar_unica("clone", "Clonar", longa));
+        assert!(!t.iniciar_unica("clone", "Clonar", longa));
+        assert!(t.iniciar_unica("outra", "Outra", |_| Ok(())));
+        t.cancelar_chave("clone");
+        esperar_fim(&mut t);
+        assert!(t.iniciar_unica("clone", "Clonar", |_| Ok(())));
+    }
+
+    #[test]
+    fn terminou_avisa_uma_vez() {
+        let mut t = Tarefas::default();
+        assert!(t.iniciar_unica("clone", "Clonar", |_| Ok(())));
+        esperar_fim(&mut t);
+        assert!(t.terminou_com_sucesso("clone"));
+        assert!(!t.terminou_com_sucesso("clone"));
+    }
+}

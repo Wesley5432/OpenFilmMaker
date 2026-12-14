@@ -216,3 +216,50 @@ fn manifesto_hashes_conferem() {
     }
     assert!(erros.is_empty(), "{}", erros.join("\n"));
 }
+
+#[cfg(unix)]
+#[test]
+fn ferramenta_que_nao_responde_mantem_a_anterior() {
+    let t = Tmp::new("muda");
+    let dirs = StudioDirs::from_root(t.0.clone());
+    let antiga = dirs.tools().join("ffmpeg").join("bin");
+    std::fs::create_dir_all(&antiga).unwrap();
+    std::fs::write(antiga.join("ffmpeg"), b"antiga").unwrap();
+    // Executável novo que não imprime versão nenhuma (por exemplo, falta uma biblioteca).
+    let zip = zip_com(&[("bin/ffmpeg", b"#!/bin/sh\nexit 1\n", 0o755)]);
+    let r = instalar(
+        &dirs,
+        &pacote(sha(&zip), "bin/ffmpeg"),
+        &BaixadorFalso {
+            dados: zip,
+            falhar_no_meio: false,
+        },
+        &JobCtx::desligado(),
+    );
+    assert!(r.is_err(), "{r:?}");
+    assert_eq!(std::fs::read(antiga.join("ffmpeg")).unwrap(), b"antiga");
+    assert!(tmp_vazio(&dirs));
+}
+
+#[cfg(unix)]
+#[test]
+fn executavel_sem_bit_de_execucao_no_zip_ainda_roda() {
+    let t = Tmp::new("semx");
+    let dirs = StudioDirs::from_root(t.0.clone());
+    let zip = zip_com(&[(
+        "bin/ffmpeg",
+        b"#!/bin/sh\necho 'ffmpeg version 6.1.1'\n",
+        0o644,
+    )]);
+    let info = instalar(
+        &dirs,
+        &pacote(sha(&zip), "bin/ffmpeg"),
+        &BaixadorFalso {
+            dados: zip,
+            falhar_no_meio: false,
+        },
+        &JobCtx::desligado(),
+    )
+    .unwrap();
+    assert_eq!(info.versao.as_deref(), Some("6.1.1"));
+}
