@@ -37,3 +37,5 @@ jobs:
         env:
           # Linux usa o lavapipe (Mesa) e o Windows o WARP: o teste de render não pode pular.
           STUDIO_EXIGE_GPU: "1"
+          # Baixa os pacotes do manifesto de ferramentas e confere os SHA-256.
+          STUDIO_TESTE_REDE: "1"
