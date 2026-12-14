@@ -34,3 +34,4 @@ pub const ORIGEM_INSTALL: &str = "Instalação (só leitura)";
 pub const ORIGEM_CLONE: &str = "Clone em vpk_mirror/";
 pub const CLONAR: &str = "Clonar VPKs…";
 pub const CANCELAR: &str = "Cancelar";
+pub const TENTAR_DE_NOVO: &str = "Tentar de novo";

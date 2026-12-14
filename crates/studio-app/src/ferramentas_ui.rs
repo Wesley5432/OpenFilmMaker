@@ -13,6 +13,13 @@ use studio_tools::{
 
 pub type Deteccao = HashMap<Ferramenta, Option<ToolInfo>>;
 
+/// Guarda o resultado de uma instalação na detecção mostrada pela interface.
+pub fn registrar_instalacao(slot: &Resultado<Deteccao>, info: ToolInfo) {
+    let mut g = slot.lock().unwrap();
+    g.get_or_insert_with(Deteccao::new)
+        .insert(info.ferramenta, Some(info));
+}
+
 pub struct FerramentasUi {
     pub deteccao: Resultado<Deteccao>,
 }
@@ -28,7 +35,7 @@ impl FerramentasUi {
 
     pub fn redetectar(&self, dirs: &StudioDirs, tarefas: &mut Tarefas) {
         let (dirs, slot) = (dirs.clone(), self.deteccao.clone());
-        tarefas.iniciar("Detectar ferramentas", move |_| {
+        tarefas.iniciar_unica("detectar", "Detectar ferramentas", move |_| {
             let d: Deteccao = Ferramenta::TODAS
                 .iter()
                 .map(|f| (*f, detectar(&dirs, *f, None)))
@@ -89,11 +96,19 @@ impl FerramentasUi {
                             ui.label(textos::FERRAMENTA_FALTA);
                             if pacote_para(f).is_none() {
                                 ui.label(textos::SEM_PACOTE);
-                            } else if ui.button(textos::INSTALAR).clicked() {
-                                let d = dirs.clone();
-                                tarefas.iniciar(&format!("Instalar {f:?}"), move |ctx| {
-                                    instalar_ferramenta(&d, f, &BaixadorHttp, ctx).map(|_| ())
-                                });
+                            } else {
+                                let chave = format!("instalar:{f:?}");
+                                let livre = !tarefas.ativa(&chave);
+                                let botao = egui::Button::new(textos::INSTALAR);
+                                if ui.add_enabled(livre, botao).clicked() {
+                                    let (d, slot) = (dirs.clone(), self.deteccao.clone());
+                                    let nome = format!("Instalar {f:?}");
+                                    tarefas.iniciar_unica(&chave, &nome, move |ctx| {
+                                        let info = instalar_ferramenta(&d, f, &BaixadorHttp, ctx)?;
+                                        registrar_instalacao(&slot, info);
+                                        Ok(())
+                                    });
+                                }
                             }
                         });
                     }
@@ -138,12 +153,13 @@ impl FerramentasUi {
                         .sum()
                 })
                 .unwrap_or(0);
+            let rotulo = format!("{} (~{} GB)", textos::CLONAR, tamanho >> 30);
             if ui
-                .button(format!("{} (~{} GB)", textos::CLONAR, tamanho >> 30))
+                .add_enabled(!tarefas.ativa("clone"), egui::Button::new(rotulo))
                 .clicked()
             {
                 let (d, j) = (dirs.clone(), jogo.clone());
-                tarefas.iniciar("Clonar VPKs", move |ctx| {
+                tarefas.iniciar_unica("clone", "Clonar VPKs", move |ctx| {
                     clonar(&d, &j, &espaco_livre_real, ctx)
                 });
             }

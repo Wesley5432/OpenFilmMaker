@@ -152,9 +152,12 @@ pub fn instalar(
             Formato::Zip => extrair_zip(dirs, &part, &extraido)?,
             Formato::Gz => extrair_gz(dirs, &part, &extraido, p.exe_relativo)?,
         }
-        if !extraido.join(p.exe_relativo).is_file() {
+        let exe = extraido.join(p.exe_relativo);
+        if !exe.is_file() {
             return Err(format!("{} não veio no pacote", p.exe_relativo).into());
         }
+        // Zips feitos no Windows não trazem o bit de execução.
+        tornar_executavel(&exe, 0o755)?;
         Ok(())
     })();
     if let Err(e) = resultado {
@@ -163,28 +166,49 @@ pub fn instalar(
     }
     let _ = std::fs::remove_file(&part);
 
-    let final_: PathBuf = ensure_writable(dirs, &dirs.tools().join(pasta))?;
+    // Troca a versão antiga pela nova, confere se a nova responde a --version e só então
+    // apaga a antiga. Se a nova não responder, a antiga volta para o lugar.
+    let final_ = match ensure_writable(dirs, &dirs.tools().join(pasta)) {
+        Ok(f) => f,
+        Err(e) => {
+            limpar(&[&extraido]);
+            return Err(e.into());
+        }
+    };
+    let restaurar = |final_: &Path| {
+        limpar(&[final_]);
+        if antigo.exists() {
+            let _ = std::fs::rename(&antigo, final_);
+        }
+    };
     if final_.exists() {
-        std::fs::rename(&final_, &antigo)?;
+        if let Err(e) = std::fs::rename(&final_, &antigo) {
+            limpar(&[&extraido]);
+            return Err(e.into());
+        }
     }
     if let Err(e) = std::fs::rename(&extraido, &final_) {
-        if antigo.exists() {
-            let _ = std::fs::rename(&antigo, &final_);
-        }
         limpar(&[&extraido]);
+        restaurar(&final_);
         return Err(e.into());
     }
-    limpar(&[&antigo]);
     let vazio = std::ffi::OsString::new();
-    detectar(dirs, p.ferramenta, Some(&vazio))
-        .filter(|i| i.origem == crate::Origem::PastaTools)
-        .ok_or_else(|| {
-            format!(
-                "{:?} foi instalado mas não respondeu a --version",
+    let info = detectar(dirs, p.ferramenta, Some(&vazio))
+        .filter(|i| i.origem == crate::Origem::PastaTools && i.versao.is_some());
+    match info {
+        Some(info) => {
+            limpar(&[&antigo]);
+            Ok(info)
+        }
+        None => {
+            restaurar(&final_);
+            Err(format!(
+                "{:?} foi extraído mas não respondeu a --version; a versão anterior foi mantida",
                 p.ferramenta
             )
-            .into()
-        })
+            .into())
+        }
+    }
 }
 
 /// Atalho: o pacote desta máquina para a ferramenta, se existir.

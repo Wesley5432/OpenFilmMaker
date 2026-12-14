@@ -8,14 +8,17 @@ use std::path::PathBuf;
 use std::sync::{Arc, Mutex};
 use studio_assets::{
     clone_desatualizado, deadlock_em_pasta, encontrar_deadlock, importar, indice_cacheado,
-    raizes_steam_padrao, vpk_em_uso, Categoria, ConfigStudio, DeadlockInstall, Indice,
+    raizes_steam_padrao, vpk_em_uso, Categoria, ConfigStudio, DeadlockInstall, Indice, ModoOrigem,
+    VpkEmUso,
 };
 use studio_core::StudioDirs;
 use studio_tools::Ferramenta;
 
 pub struct Navegador {
     pub jogo: Option<DeadlockInstall>,
-    indice: Resultado<Indice>,
+    /// Índice e o VPK de onde ele veio (a importação usa o mesmo VPK), ou o erro.
+    indice: Resultado<Result<(Indice, VpkEmUso), String>>,
+    modo_indexado: Option<ModoOrigem>,
     aba: Categoria,
     busca: String,
     pasta_manual: String,
@@ -33,6 +36,7 @@ impl Navegador {
         let mut n = Navegador {
             jogo,
             indice: Arc::new(Mutex::new(None)),
+            modo_indexado: None,
             aba: Categoria::Heroi,
             busca: String::new(),
             pasta_manual: String::new(),
@@ -47,10 +51,17 @@ impl Navegador {
         let Some(jogo) = &self.jogo else { return };
         let uso = vpk_em_uso(dirs, jogo, config.modo_origem);
         let (d, slot) = (dirs.clone(), self.indice.clone());
+        *slot.lock().unwrap() = None;
+        self.modo_indexado = Some(config.modo_origem);
+        tarefas.cancelar_chave("indexar");
         tarefas.iniciar("Indexar VPK", move |_| {
-            let i = indice_cacheado(&d, &uso.caminho, uso.build_id)?;
-            *slot.lock().unwrap() = Some(i);
-            Ok(())
+            let r = indice_cacheado(&d, &uso.caminho, uso.build_id);
+            let falhou = r.as_ref().err().map(|e| e.to_string());
+            *slot.lock().unwrap() = Some(r.map(|i| (i, uso)).map_err(|e| e.to_string()));
+            match falhou {
+                Some(e) => Err(e.into()),
+                None => Ok(()),
+            }
         });
     }
 
@@ -84,13 +95,29 @@ impl Navegador {
             }
             return;
         };
+        // Origem mudou ou um clone terminou: o VPK em uso pode ser outro, então reindexa.
+        if self.modo_indexado != Some(config.modo_origem) || tarefas.terminou_com_sucesso("clone") {
+            self.indexar(dirs, config, tarefas);
+        }
         if clone_desatualizado(dirs, &jogo) {
             ui.colored_label(egui::Color32::YELLOW, textos::JOGO_ATUALIZADO);
         }
         let guarda = self.indice.lock().unwrap();
-        let Some(indice) = guarda.as_ref() else {
-            ui.label(textos::INDEXANDO);
-            return;
+        let (indice, uso_indexado) = match guarda.as_ref() {
+            None => {
+                ui.label(textos::INDEXANDO);
+                return;
+            }
+            Some(Err(e)) => {
+                ui.colored_label(egui::Color32::LIGHT_RED, e);
+                let tentar = ui.button(textos::TENTAR_DE_NOVO).clicked();
+                drop(guarda);
+                if tentar {
+                    self.indexar(dirs, config, tarefas);
+                }
+                return;
+            }
+            Some(Ok((i, u))) => (i, u.clone()),
         };
         ui.horizontal(|ui| {
             ui.selectable_value(&mut self.aba, Categoria::Heroi, textos::ABA_HEROIS);
@@ -130,9 +157,10 @@ impl Navegador {
             match ferramentas.ferramenta(Ferramenta::Source2Viewer) {
                 None => tarefas.iniciar("Importar", |_| Err(textos::PRECISA_S2V.into())),
                 Some(s2v) => {
-                    let uso = vpk_em_uso(dirs, &jogo, config.modo_origem);
+                    let uso = uso_indexado;
                     let d = dirs.clone();
-                    tarefas.iniciar(&format!("Importar {caminho}"), move |ctx| {
+                    let chave = format!("importar:{caminho}");
+                    tarefas.iniciar_unica(&chave, &format!("Importar {caminho}"), move |ctx| {
                         let glb = importar(&d, &s2v, &uso.caminho, &caminho, uso.build_id, ctx)?;
                         ctx.log(format!("pronto: {}", glb.display()));
                         Ok(())

@@ -6,6 +6,8 @@ use studio_core::{spawn_job, Job, JobCtx, JobMsg, JobResult};
 
 pub struct Tarefa {
     job: Job,
+    chave: Option<String>,
+    avisado: bool,
     progresso: Option<(u64, u64)>,
     ultima_linha: String,
     fim: Option<Result<(), String>>,
@@ -23,10 +25,56 @@ impl Tarefas {
     pub fn iniciar(&mut self, nome: &str, f: impl FnOnce(&JobCtx) -> JobResult + Send + 'static) {
         self.lista.push(Tarefa {
             job: spawn_job(nome, f),
+            chave: None,
+            avisado: false,
             progresso: None,
             ultima_linha: String::new(),
             fim: None,
         });
+    }
+
+    /// Como `iniciar`, mas recusa (devolve `false`) se já houver uma tarefa ativa com a
+    /// mesma chave: evita que um duplo clique rode duas instalações ou dois clones juntos.
+    pub fn iniciar_unica(
+        &mut self,
+        chave: &str,
+        nome: &str,
+        f: impl FnOnce(&JobCtx) -> JobResult + Send + 'static,
+    ) -> bool {
+        if self.ativa(chave) {
+            return false;
+        }
+        self.iniciar(nome, f);
+        if let Some(t) = self.lista.last_mut() {
+            t.chave = Some(chave.to_string());
+        }
+        true
+    }
+
+    pub fn ativa(&self, chave: &str) -> bool {
+        self.lista
+            .iter()
+            .any(|t| t.fim.is_none() && t.chave.as_deref() == Some(chave))
+    }
+
+    pub fn cancelar_chave(&self, chave: &str) {
+        for t in &self.lista {
+            if t.chave.as_deref() == Some(chave) {
+                t.job.cancelar();
+            }
+        }
+    }
+
+    /// `true` uma única vez para cada tarefa com esta chave que terminou com sucesso.
+    pub fn terminou_com_sucesso(&mut self, chave: &str) -> bool {
+        let mut algum = false;
+        for t in &mut self.lista {
+            if !t.avisado && t.chave.as_deref() == Some(chave) && matches!(t.fim, Some(Ok(()))) {
+                t.avisado = true;
+                algum = true;
+            }
+        }
+        algum
     }
 
     pub fn alguma_ativa(&self) -> bool {
