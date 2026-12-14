@@ -17,9 +17,9 @@ pub fn aplicar(ctx: &egui::Context) {
     visuais.menu_corner_radius = egui::CornerRadius::same(6);
     ctx.set_visuals(visuais);
 
-    let mut style = (*ctx.style()).clone();
+    let mut style = (*ctx.style_of(egui::Theme::Dark)).clone();
     style.spacing.item_spacing = egui::vec2(8.0, 7.0);
     style.spacing.button_padding = egui::vec2(10.0, 6.0);
     style.spacing.window_margin = egui::Margin::same(12);
-    ctx.set_style(style);
+    ctx.set_style_of(egui::Theme::Dark, style);
 }
