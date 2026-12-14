@@ -4,7 +4,7 @@ use crate::detect::{detectar, Ferramenta, ToolInfo};
 use crate::manifest::{Formato, Pacote};
 use sha2::{Digest, Sha256};
 use std::io::{Read, Write};
-use std::path::{Path, PathBuf};
+use std::path::Path;
 use studio_core::{criar_arquivo_novo, ensure_writable, JobCtx, StudioDirs};
 
 pub type Erro = Box<dyn std::error::Error + Send + Sync>;
