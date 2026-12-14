@@ -2,8 +2,10 @@ mod app;
 mod ferramentas_ui;
 mod navegador;
 mod tarefas;
+mod tema;
 mod textos;
 mod viewport;
+mod workshop_ui;
 
 use eframe::egui;
 

@@ -6,7 +6,17 @@ pub const PAINEL_TAREFAS: &str = "Tarefas";
 pub const SEM_WGPU: &str = "O renderer wgpu não iniciou nesta máquina.";
 pub const NENHUMA_TAREFA: &str = "Nenhuma tarefa em andamento.";
 pub const TELA_CENA: &str = "Cena";
+pub const TELA_WORKSHOP: &str = "Workshop";
 pub const TELA_FERRAMENTAS: &str = "Ferramentas";
+pub const MOSTRAR_ASSETS: &str = "Assets";
+pub const MOSTRAR_TAREFAS: &str = "Tarefas";
+pub const WORKSHOP_PASTA: &str = "Pasta do modelo SFM (com .mdl e .dmx):";
+pub const WORKSHOP_INSPECIONAR: &str = "Inspecionar modelo";
+pub const WORKSHOP_EMPACOTAR: &str = "Empacotar workshop";
+pub const WORKSHOP_VER_CENA: &str = "Ver na Cena";
+pub const WORKSHOP_SEM_RESULTADO: &str = "Nenhuma validação feita ainda.";
+pub const WORKSHOP_RIG_INVALIDO: &str = "Rig inválido";
+pub const WORKSHOP_CONVERSAO_NAO_HABILITADA: &str = "A conversão Source 1 (.mdl/.dmx) → Source 2 ainda não está habilitada: o Source2Viewer disponível só está integrado para assets Source 2 de VPK. Nenhuma conversão será simulada.";
 
 pub const DEADLOCK_NAO_ENCONTRADO: &str = "Deadlock não encontrado.";
 pub const ESCOLHER_PASTA: &str = "Cole a pasta do Deadlock (ou game/citadel):";
