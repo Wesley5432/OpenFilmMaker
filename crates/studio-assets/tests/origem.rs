@@ -3,11 +3,11 @@ use common::Tmp;
 use std::path::Path;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::sync::Arc;
+#[cfg(unix)]
+use studio_assets::espaco_livre_real;
 use studio_assets::{
     clonar, clone_desatualizado, vpk_em_uso, ConfigStudio, DeadlockInstall, ModoOrigem,
 };
-#[cfg(unix)]
-use studio_assets::espaco_livre_real;
 use studio_core::{JobCtx, JobMsg, StudioDirs};
 
 fn jogo_falso(base: &Path, build: u64) -> DeadlockInstall {
