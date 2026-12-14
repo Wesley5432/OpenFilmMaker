@@ -80,3 +80,24 @@ fn versoes() {
     );
     assert_eq!(extrair_versao("sem versão aqui"), None);
 }
+
+#[test]
+fn executavel_ocupado_por_instante_ainda_e_detectado() {
+    // Enquanto alguém ainda tem o arquivo aberto para escrita, o exec falha com
+    // ETXTBSY ("text file busy"). A detecção deve tentar de novo em vez de desistir.
+    let t = Tmp::new("busy");
+    let bin = t.0.join("bin");
+    exe_falso(&bin, "python3", "Python 3.12.3");
+    let aberto = std::fs::OpenOptions::new()
+        .append(true)
+        .open(bin.join("python3"))
+        .unwrap();
+    let solta = std::thread::spawn(move || {
+        std::thread::sleep(std::time::Duration::from_millis(150));
+        drop(aberto);
+    });
+    let dirs = StudioDirs::from_root(t.0.join("studio"));
+    let info = detectar(&dirs, Ferramenta::Python, Some(bin.as_os_str()));
+    solta.join().unwrap();
+    assert_eq!(info.and_then(|i| i.versao).as_deref(), Some("3.12.3"));
+}
