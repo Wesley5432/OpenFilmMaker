@@ -100,8 +100,7 @@ pub fn verificar_rig(glb: &Path) -> Result<RelatorioRig, String> {
         .flatten()
         .flat_map(|m| m["primitives"].as_array().into_iter().flatten())
         .any(|p| {
-            p["attributes"]["JOINTS_0"].is_number()
-                && p["attributes"]["WEIGHTS_0"].is_number()
+            p["attributes"]["JOINTS_0"].is_number() && p["attributes"]["WEIGHTS_0"].is_number()
         });
     let animacoes = json["animations"].as_array().map_or(0, Vec::len);
     let valido = tem_skin && ossos > 0 && tem_pesos;

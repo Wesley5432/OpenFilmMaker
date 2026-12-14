@@ -2,11 +2,7 @@
 use std::path::{Path, PathBuf};
 use studio_core::{ensure_writable, StudioDirs};
 
-pub fn empacotar_workshop(
-    dirs: &StudioDirs,
-    nome: &str,
-    glb: &Path,
-) -> Result<PathBuf, String> {
+pub fn empacotar_workshop(dirs: &StudioDirs, nome: &str, glb: &Path) -> Result<PathBuf, String> {
     if !glb.is_file() {
         return Err("O arquivo GLB de origem não existe.".into());
     }
@@ -42,7 +38,8 @@ pub fn empacotar_workshop(
             for entrada in std::fs::read_dir(pasta_origem)
                 .map_err(|e| format!("Falha ao ler arquivos do modelo: {e}"))?
             {
-                let entrada = entrada.map_err(|e| format!("Falha ao ler arquivo do modelo: {e}"))?;
+                let entrada =
+                    entrada.map_err(|e| format!("Falha ao ler arquivo do modelo: {e}"))?;
                 let caminho = entrada.path();
                 if caminho.is_file()
                     && caminho != glb

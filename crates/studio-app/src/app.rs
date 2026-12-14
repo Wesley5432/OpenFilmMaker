@@ -79,7 +79,11 @@ impl eframe::App for StudioApp {
                     ui.separator();
                     ui.selectable_value(&mut self.tela, Tela::Cena, textos::TELA_CENA);
                     ui.selectable_value(&mut self.tela, Tela::Workshop, textos::TELA_WORKSHOP);
-                    ui.selectable_value(&mut self.tela, Tela::Ferramentas, textos::TELA_FERRAMENTAS);
+                    ui.selectable_value(
+                        &mut self.tela,
+                        Tela::Ferramentas,
+                        textos::TELA_FERRAMENTAS,
+                    );
                     ui.separator();
                     ui.checkbox(&mut self.mostrar_assets, textos::MOSTRAR_ASSETS);
                     ui.checkbox(&mut self.mostrar_tarefas, textos::MOSTRAR_TAREFAS);

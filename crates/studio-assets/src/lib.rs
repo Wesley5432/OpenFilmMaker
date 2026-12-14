@@ -3,9 +3,9 @@
 mod config;
 mod conversao;
 mod importar;
-mod pacote;
 mod indice;
 mod origem;
+mod pacote;
 mod steam;
 mod vdf;
 mod vpk;

@@ -53,8 +53,10 @@ fn rig_valido_e_reprovado() {
 
     let invalido = t.0.join("invalido.glb");
     let mut f = std::fs::File::create(&invalido).unwrap();
-    f.write_all(&glb_minimo(r#"{"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}]}"#))
-        .unwrap();
+    f.write_all(&glb_minimo(
+        r#"{"meshes":[{"primitives":[{"attributes":{"POSITION":0}}]}]}"#,
+    ))
+    .unwrap();
     let r = verificar_rig(&invalido).unwrap();
     assert!(!r.valido && !r.tem_skin && !r.tem_pesos);
 }
