@@ -1,4 +1,7 @@
 mod app;
+mod ferramentas_ui;
+mod navegador;
+mod tarefas;
 mod textos;
 mod viewport;
 

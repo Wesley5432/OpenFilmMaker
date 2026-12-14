@@ -1,0 +1,93 @@
+//! Tarefas de fundo vistas pela interface: progresso, log e resultado.
+
+use eframe::egui;
+use std::sync::{Arc, Mutex};
+use studio_core::{spawn_job, Job, JobCtx, JobMsg, JobResult};
+
+pub struct Tarefa {
+    job: Job,
+    progresso: Option<(u64, u64)>,
+    ultima_linha: String,
+    fim: Option<Result<(), String>>,
+}
+
+#[derive(Default)]
+pub struct Tarefas {
+    lista: Vec<Tarefa>,
+}
+
+/// Lugar onde uma tarefa deixa o seu resultado para a interface pegar.
+pub type Resultado<T> = Arc<Mutex<Option<T>>>;
+
+impl Tarefas {
+    pub fn iniciar(&mut self, nome: &str, f: impl FnOnce(&JobCtx) -> JobResult + Send + 'static) {
+        self.lista.push(Tarefa {
+            job: spawn_job(nome, f),
+            progresso: None,
+            ultima_linha: String::new(),
+            fim: None,
+        });
+    }
+
+    pub fn alguma_ativa(&self) -> bool {
+        self.lista.iter().any(|t| t.fim.is_none())
+    }
+
+    pub fn atualizar(&mut self) {
+        for t in &mut self.lista {
+            for m in t.job.recv_all() {
+                match m {
+                    JobMsg::Progresso { feito, total } => t.progresso = Some((feito, total)),
+                    JobMsg::Log(l) => t.ultima_linha = l,
+                    JobMsg::Fim(r) => t.fim = Some(r),
+                }
+            }
+        }
+    }
+
+    pub fn ui(&mut self, ui: &mut egui::Ui) {
+        if self.lista.is_empty() {
+            ui.label(crate::textos::NENHUMA_TAREFA);
+            return;
+        }
+        egui::ScrollArea::vertical()
+            .stick_to_bottom(true)
+            .show(ui, |ui| {
+                for t in &self.lista {
+                    ui.horizontal(|ui| {
+                        ui.strong(&t.job.nome);
+                        match &t.fim {
+                            None => {
+                                let f = t
+                                    .progresso
+                                    .filter(|(_, total)| *total > 0)
+                                    .map(|(feito, total)| feito as f32 / total as f32);
+                                match f {
+                                    Some(f) => {
+                                        ui.add(
+                                            egui::ProgressBar::new(f)
+                                                .desired_width(160.0)
+                                                .show_percentage(),
+                                        );
+                                    }
+                                    None => {
+                                        ui.spinner();
+                                    }
+                                }
+                                if ui.small_button(crate::textos::CANCELAR).clicked() {
+                                    t.job.cancelar();
+                                }
+                            }
+                            Some(Ok(())) => {
+                                ui.label("✔");
+                            }
+                            Some(Err(e)) => {
+                                ui.colored_label(egui::Color32::LIGHT_RED, e);
+                            }
+                        }
+                        ui.label(&t.ultima_linha);
+                    });
+                }
+            });
+    }
+}

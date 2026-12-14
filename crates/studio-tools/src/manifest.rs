@@ -49,7 +49,7 @@ pub const PACOTES: &[Pacote] = &[
         plataforma: "linux-x86_64",
         versao: "6.1.1",
         url: "https://github.com/eugeneware/ffmpeg-static/releases/download/b6.1.1/ffmpeg-linux-x64.gz",
-        sha256: "25d9b6ccb05e3d9de9e04e31e2506d8dd7f9f0418981965ac6df12e8d3afd067",
+        sha256: "bfe8a8fc511530457b528c48d77b5737527b504a3797a9bc4866aeca69c2dffa",
         formato: Formato::Gz,
         exe_relativo: "ffmpeg",
     },
