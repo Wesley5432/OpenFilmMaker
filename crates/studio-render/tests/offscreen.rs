@@ -24,7 +24,7 @@ fn grade_renderiza() {
     r.render(&device, &queue, &alvo, &OrbitCamera::default());
     let px = read_pixels(&device, &queue, &alvo);
     assert_eq!(px.len(), 64 * 64 * 4);
-    let fundo = [0x2B, 0x2D, 0x31];
+    let fundo: [u8; 3] = [0x2B, 0x2D, 0x31];
     for (i, c) in fundo.iter().enumerate() {
         assert!(
             (px[i] as i32 - *c as i32).abs() <= 2,
