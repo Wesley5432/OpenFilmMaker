@@ -21,18 +21,18 @@ impl StudioApp {
 impl eframe::App for StudioApp {
     fn ui(&mut self, ui: &mut egui::Ui, frame: &mut eframe::Frame) {
         let render_state = frame.wgpu_render_state().cloned();
-        egui::SidePanel::left("painel_assets")
-            .default_width(260.0)
-            .show_inside(ui, |ui| {
+        egui::Panel::left("painel_assets")
+            .default_size(260.0)
+            .show(ui, |ui| {
                 ui.heading(textos::PAINEL_ASSETS);
             });
-        egui::TopBottomPanel::bottom("painel_tarefas")
-            .default_height(140.0)
-            .show_inside(ui, |ui| {
+        egui::Panel::bottom("painel_tarefas")
+            .default_size(140.0)
+            .show(ui, |ui| {
                 ui.heading(textos::PAINEL_TAREFAS);
                 ui.label(textos::NENHUMA_TAREFA);
             });
-        egui::CentralPanel::default().show_inside(ui, |ui| match &render_state {
+        egui::CentralPanel::default().show(ui, |ui| match &render_state {
             Some(rs) => self.viewport.ui(ui, rs),
             None => {
                 ui.label(textos::SEM_WGPU);

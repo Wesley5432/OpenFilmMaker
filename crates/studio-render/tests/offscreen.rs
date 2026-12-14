@@ -1,12 +1,11 @@
 use studio_render::{read_pixels, OrbitCamera, RenderTarget, SceneRenderer};
 
 fn dispositivo() -> Option<(wgpu::Device, wgpu::Queue)> {
-    let instance = wgpu::Instance::new(&wgpu::InstanceDescriptor::new_without_display_handle());
+    let instance = wgpu::Instance::new(wgpu::InstanceDescriptor::new_without_display_handle());
     let adapter = [true, false].into_iter().find_map(|fallback| {
         pollster::block_on(instance.request_adapter(&wgpu::RequestAdapterOptions {
-            power_preference: wgpu::PowerPreference::default(),
             force_fallback_adapter: fallback,
-            compatible_surface: None,
+            ..Default::default()
         }))
         .ok()
     })?;
