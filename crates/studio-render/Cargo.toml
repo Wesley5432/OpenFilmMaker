@@ -1,0 +1,13 @@
+[package]
+name = "studio-render"
+edition.workspace = true
+version.workspace = true
+
+[dependencies]
+# Mesma versão de wgpu que o egui-wgpu 0.38 usa (o app compartilha o Device com o egui).
+wgpu = "30"
+glam = { version = "0.30", features = ["bytemuck"] }
+bytemuck = { version = "1", features = ["derive"] }
+
+[dev-dependencies]
+pollster = "0.4"
