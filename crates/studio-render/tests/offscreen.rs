@@ -16,6 +16,11 @@ fn dispositivo() -> Option<(wgpu::Device, wgpu::Queue)> {
 #[test]
 fn grade_renderiza() {
     let Some((device, queue)) = dispositivo() else {
+        // No CI (STUDIO_EXIGE_GPU=1) há adaptador por software: pular lá seria esconder erro.
+        assert!(
+            std::env::var_os("STUDIO_EXIGE_GPU").is_none(),
+            "nenhum adaptador wgpu encontrado"
+        );
         eprintln!("sem adaptador de GPU: teste pulado");
         return;
     };
