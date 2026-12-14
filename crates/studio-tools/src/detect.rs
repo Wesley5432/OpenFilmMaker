@@ -86,19 +86,7 @@ pub fn extrair_versao(texto: &str) -> Option<String> {
 }
 
 fn ler_versao(f: Ferramenta, exe: &Path) -> Option<String> {
-    // ETXTBSY (26): o arquivo ainda está aberto para escrita por outro processo ou
-    // thread (por exemplo, logo depois de ser extraído). Espera um pouco e tenta de novo.
-    const ETXTBSY: i32 = 26;
-    let mut tentativas = 0;
-    let out = loop {
-        match Command::new(exe).arg(f.arg_versao()).output() {
-            Err(e) if cfg!(unix) && e.raw_os_error() == Some(ETXTBSY) && tentativas < 20 => {
-                tentativas += 1;
-                std::thread::sleep(std::time::Duration::from_millis(25));
-            }
-            r => break r.ok()?,
-        }
-    };
+    let out = Command::new(exe).arg(f.arg_versao()).output().ok()?;
     let mut texto = String::from_utf8_lossy(&out.stdout).into_owned();
     texto.push('\n');
     texto.push_str(&String::from_utf8_lossy(&out.stderr));
